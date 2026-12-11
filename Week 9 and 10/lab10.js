@@ -1,110 +1,110 @@
-import * as THREE from 'three'
-import { OrbitControls } from 'three/examples/jsm/Addons.js'
-import { GUI } from 'three/examples/jsm/libs/lil-gui.module.min.js'
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GUI } from 'three/examples/jsm/libs/lil-gui.module.min.js';
 
-const scene = new THREE.Scene()
+const scene = new THREE.Scene();
 
-const width = innerWidth / 2
+const width = innerWidth/2;
+const camera = new THREE.PerspectiveCamera(55, width / window.innerHeight, 0.1, 1000);
+camera.position.set(7, 6, 11);
 
-const camera = new THREE.PerspectiveCamera(55, width / innerHeight, 0.1, 100)
-camera.position.set(7, 6, 10)
+document.body.style.margin = 0;
+document.body.style.display = 'flex';
+
+const sRGB = new THREE.WebGLRenderer( { antialias: true } );
+sRGB.setSize(width, window.innerHeight);
+sRGB.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(sRGB.domElement);
+
+const LinearsRGB = new THREE.WebGLRenderer( { antialias: true } );
+LinearsRGB.setSize(width, window.innerHeight);
+LinearsRGB.outputColorSpace = THREE.LinearSRGBColorSpace;
+document.body.appendChild(LinearsRGB.domElement);
+
+sRGB.toneMapping = THREE.ReinhardToneMapping;
+sRGB.toneMappingExposure = 1;
+
+LinearsRGB.toneMapping = THREE.ACESFilmicToneMapping;
+LinearsRGB.toneMappingExposure = 1;
 
 
-THREE.ColorManagement.enabled = true
+THREE.ColorManagement.enabled = true;
 
-document.body.style.margin = '0'
-document.body.style.display = 'flex'
-
-const renderersRGB = new THREE.WebGLRenderer({ antialias: true })
-renderersRGB.setSize(width, innerHeight)
-renderersRGB.shadowMap.enabled = true
-renderersRGB.outputColorSpace = THREE.SRGBColorSpace
-document.body.appendChild(renderersRGB.domElement)
-
-const linearRenderer = new THREE.WebGLRenderer({ antialias: true })
-linearRenderer.setSize(width, innerHeight)
-linearRenderer.shadowMap.enabled = true
-linearRenderer.outputColorSpace = THREE.LinearSRGBColorSpace
-document.body.appendChild(linearRenderer.domElement)
-
-
-renderersRGB.toneMapping = THREE.ReinhardToneMapping
-renderersRGB.toneMappingExposure = 5
-
-linearRenderer.toneMapping = THREE.ACESFilmicToneMapping
-linearRenderer.toneMappingExposure = 5
-
-const control = new OrbitControls(camera, renderersRGB.domElement)
+const controls = new OrbitControls(camera, sRGB.domElement);
 
 const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(40, 40),
     new THREE.MeshStandardMaterial({ color: 0x453e3e, side: THREE.DoubleSide })
 )
-ground.rotation.x = -Math.PI / 2
 ground.receiveShadow = true
+ground.rotation.x = -Math.PI / 2
 scene.add(ground)
 
 const sphere = new THREE.Mesh(
     new THREE.SphereGeometry(1.3, 48, 32),
-    new THREE.MeshStandardMaterial({ color: 0xbb4d4d, roughness: 0.35 })
+    new THREE.MeshStandardMaterial({ color: 0x4dbbc7, roughness: 0.35 })
 )
 sphere.castShadow = true
 sphere.position.set(-3, 1.3, 0)
 
 const cube = new THREE.Mesh(
     new THREE.BoxGeometry(2, 2, 2),
-    new THREE.MeshStandardMaterial({ color: 0x60382f, roughness: 0.5 })
+    new THREE.MeshStandardMaterial({ color: 0xe067d4, roughness: 0.5 })
 )
 cube.castShadow = true
 cube.position.set(0, 1.3, 1)
 
 const torus = new THREE.Mesh(
     new THREE.TorusKnotGeometry(0.8, 0.3, 120, 16),
-    new THREE.MeshStandardMaterial({ color: 0xe9e14b, roughness: 0.4 })
+    new THREE.MeshStandardMaterial({ color: 0xdce067, roughness: 0.4 })
 )
 torus.castShadow = true
 torus.position.set(3, 1.5, 0)
 scene.add(sphere, cube, torus)
 
-const light1 = new THREE.PointLight(0xffffff, 10)
-light1.position.set(-2, 4, 2)
-const light2 = new THREE.PointLight(0xffffff, 10)
-light2.position.set(2, 4, 2)
-scene.add(light1, light2)
+const pointLight = new THREE.PointLight(0xffffff, 50)
+pointLight.position.set(-3, 4, 6)
+scene.add(pointLight)
 
-function hsvToRGB(h, s, v) {
-    const c = v * s
-    const hp = h / 60
-    const x = c * (1 - Math.abs((hp % 2) - 1))
-    let r = 0, g = 0, b = 0
-    if (hp < 1) { r = c; g = x }
+const pointLight2 = new THREE.PointLight(0xffffff, 50)
+pointLight2.position.set(3, 4, 6)
+scene.add(pointLight2)
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+
+
+function hsvToRgb(h, s, v) {
+    const c = v * s;
+    const hp = h / 60;
+    const x = c * (1 - Math.abs((hp % 2) - 1));
+    let r = 0, g = 0, b = 0;
+    if (hp <1 ) { r = c; g = x }
     else if (hp < 2) { r = x; g = c }
     else if (hp < 3) { g = c; b = x }
     else if (hp < 4) { g = x; b = c }
     else if (hp < 5) { r = x; b = c }
     else { r = c; b = x }
-    const m = v - c
-    return { r: r + m, g: g + m, b: b + m }
+    const m = v - c;
+    return {r: r + m, g: g + m, b: b + m};
 }
 
-const hsv = { h: 0, s: 0.59, v: 0.73 }
+const params = {H:15, S:0.88, V:0.91};
 
-function applySphereColor() {
-    const { r, g, b } = hsvToRGB(hsv.h, hsv.s, hsv.v)
-    sphere.material.color.setRGB(r, g, b, THREE.SRGBColorSpace)
+function updateColors() {
+    const { r, g, b } = hsvToRgb(params.H, params.S, params.V);
+    sphere.material.color.setRGB(r, g, b, THREE.SRGBColorSpace);
 }
+updateColors();
 
-const gui = new GUI({ title: 'Lab 10 Sphere Color' })
-gui.add(hsv, 'h', 0, 360, 1).name('H').onChange(applySphereColor)
-gui.add(hsv, 's', 0, 1, 0.01).name('S').onChange(applySphereColor)
-gui.add(hsv, 'v', 0, 1, 0.01).name('V').onChange(applySphereColor)
-applySphereColor()
+const gui = new GUI({title: 'HSV Color'});
+gui.add(params, 'H', 0 , 360, 1).name('Hue').onChange(updateColors);
+gui.add(params, 'S', 0 , 1, 0.01).name('Saturation').onChange(updateColors);
+gui.add(params, 'V', 0 , 1, 0.01).name('Value').onChange(updateColors);
 
 function animate() {
-    requestAnimationFrame(animate)
-    control.update()
-    renderersRGB.render(scene, camera)
-    linearRenderer.render(scene, camera)
-
+    requestAnimationFrame(animate);
+    controls.update();
+    sRGB.render(scene, camera);
+    LinearsRGB.render(scene, camera);
 }
-animate()
+animate();
